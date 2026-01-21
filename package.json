@@ -1,0 +1,28 @@
+{
+  "name": "code-wizard",
+  "version": "1.0.0",
+  "description": "Automated readme.md generation tool",
+  "main": "src/index.js",
+  "bin": {
+    "code-wizard": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "author": "Rishavdeep Maity",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "commander": "^14.0.2",
+    "dotenv": "^17.2.3",
+    "fast-glob": "^3.3.3",
+    "path": "^0.12.7"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.9",
+    "tslib": "^2.8.1",
+    "typescript": "^5.9.3"
+  }
+}
