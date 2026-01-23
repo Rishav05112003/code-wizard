@@ -2,10 +2,14 @@
   "name": "code-wizard",
   "version": "1.0.0",
   "description": "Automated readme.md generation tool",
-  "main": "src/index.js",
+  "main": "dist/index.js",
   "bin": {
     "code-wizard": "./dist/index.js"
   },
+  "files": [
+    "dist/**/*",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "ts-node src/index.ts",

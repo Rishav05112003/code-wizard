@@ -1,86 +1,62 @@
+# Code Wizard
 
-# Auto-Generated Documentation
-This project, named `code-wizard`, is a command-line interface (CLI) tool designed to automatically generate documentation for a codebase using Google's Gemini AI model. It is built with Node.js and TypeScript, leveraging `commander.js` for CLI parsing and `@google-generative-ai` for AI interaction.
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Node.js](https://img.shields.io/badge/node.js-v18+-green.svg)
 
-### 1. `src/index.ts` - CLI Entry Point
+## Description
 
-*   **Purpose**: This is the main entry point for the `code-wizard` CLI application.
-*   **CLI Setup**: It initializes a `commander.Command` instance, setting the CLI's name (`code-wizard`), description (`A powerful CLI tool to auto-generate documentation using Gemini`), and version (`1.0.0`).
-*   **Command Loading**: It imports and calls `loadCommands` from `src/commands/generate.ts`. This modular approach keeps the main entry point clean and delegates command definition to specific files.
-*   **Argument Parsing**: `program.parse(process.argv)` is called to parse command-line arguments, which then triggers the actions associated with the defined commands.
+Code Wizard is a powerful Command-Line Interface (CLI) tool designed to automate the generation of professional `README.md` documentation for your software projects. By leveraging advanced AI models like Google Gemini, it intelligently scans your codebase, analyzes its technical details, and synthesizes this information into a comprehensive and structured `README.md` file, streamlining your documentation workflow.
 
-### 2. `src/commands/generate.ts` - Core Documentation Generation Logic
+## Key Features
 
-*   **Purpose**: This file defines the `generate` command and contains all the logic for scanning files, interacting with the Gemini API, and producing the documentation.
-*   **Dependencies**:
-    *   `commander`: For defining the CLI command structure.
-    *   `@google-generative-ai`: The official SDK for interacting with Google's Generative AI models.
-    *   `dotenv`: Used to load environment variables (specifically `GEMINI_API_KEY`) from a `.env` file.
-    *   `path`: Node.js built-in module for handling file paths.
-    *   `../lib/file-system`: Custom utilities for file operations (scanning, reading, writing).
-*   **Helper Functions**:
-    *   `sleep(ms: number)`: A simple asynchronous utility to pause execution for a given number of milliseconds.
-    *   `generateWithRetry(model: any, prompt: string, retries = 3)`:
-        *   **Crucial for robustness**: This function wraps calls to `model.generateContent` with retry logic.
-        *   It specifically handles API rate limit errors (HTTP 429), pausing for 10 seconds and retrying up to 3 times.
-        *   Other errors (like invalid API keys - HTTP 401) are thrown immediately. This significantly improves the tool's resilience against transient network issues or API load.
-*   **`loadCommands(program: Command)` Function**:
-    *   **Command Definition**: Defines the `generate` command with a description (`Generate documentation using the stable Gemini SDK`).
-    *   **Action Logic (`.action(async () => { ... })`)**:
-        1.  **Initialization**:
-            *   Gets the current working directory (`process.cwd()`).
-            *   Checks for the `GEMINI_API_KEY` environment variable. If missing, it prints an error and exits.
-            *   Initializes `GoogleGenerativeAI` with the API key.
-            *   **Model Selection (`gemini-2.5-flash`)**: Explicitly configures the SDK to use the `gemini-2.5-flash` model. This is noted as a "FIX 1" to reduce rate limit errors, suggesting it's a stable and performant model for this use case.
-        2.  **File Scanning**:
-            *   Calls `scanCodeFiles(currentDir)` to discover relevant code files within the project.
-            *   Handles the case where no code files are found.
-        3.  **Batching Strategy (`BATCH_CHAR_LIMIT = 25000`)**:
-            *   To work within the AI model's input token limits, the tool implements a batching mechanism.
-            *   It iterates through the discovered files, reads their content, and groups them into `currentBatchContent` strings.
-            *   Each file's content is prepended with a `--- FILE: <relativePath> ---` header to provide context to the AI.
-            *   If adding a file would exceed `BATCH_CHAR_LIMIT` (25,000 characters), the current batch is pushed to `fileBatches`, and a new batch starts.
-        4.  **AI Requests & Retries**:
-            *   Iterates through each `fileBatch`.
-            *   Constructs a specific prompt for Gemini: `"You are an expert developer. Analyze this code and describe it."` followed by the batch's code content.
-            *   **Robust API Call**: Calls the `generateWithRetry` helper function (noted as "FIX 2") to send the prompt to Gemini. This ensures rate limits are handled.
-            *   Collects the AI-generated descriptions in `fullReadmeParts`.
-            *   **Polite Delay**: After successfully processing a batch, it waits for 5 seconds (`sleep(5000)`) before processing the next. This helps prevent consecutive rate limits and maintains good API usage etiquette.
-        5.  **Final Stitching & Output**:
-            *   If any content was successfully generated, it stitches all `fullReadmeParts` together.
-            *   Adds a `# Auto-Generated Documentation` header and a `*Generated by Smart Doc Assistant*` footer.
-            *   Calls `writeReadme(finalDoc, currentDir)` to save the combined documentation to a `README.md` file in the current directory.
-            *   Includes comprehensive `try-catch` blocks for overall error handling.
+*   **Automated Documentation Generation**: Quickly create `README.md` files for any project.
+*   **AI-Powered Code Analysis**: Utilizes Google Gemini to understand codebase structure and functionality.
+*   **Intelligent File Scanning**: Asynchronously scans specified directories, intelligently ignoring common development and build files/folders.
+*   **Two-Phase AI Interaction**: Employs a sophisticated two-step process involving initial technical analysis of code batches followed by synthesis of the final documentation.
+*   **Robust API Handling**: Incorporates retry mechanisms for AI API calls to handle rate limits and temporary failures gracefully.
+*   **Environment Variable Management**: Easily configure AI API keys and other settings via `.env` files.
+*   **CLI-Driven**: User-friendly command-line interface for seamless integration into development workflows.
 
-### 3. `src/lib/file-system.ts` - File System Utilities
+## Tech Stack
 
-*   **Purpose**: This file provides modular functions for common file system operations required by the CLI tool.
-*   **Dependencies**:
-    *   `fs`: Node.js built-in file system module (`fs.promises` for async operations).
-    *   `fast-glob`: An efficient library for finding files matching specific patterns (globs).
-*   **`EXTENSIONS`**: An array defining a broad set of common code file extensions (e.g., `js`, `ts`, `java`, `py`, `cpp`).
-*   **`scanCodeFiles(cwd: string)`**:
-    *   Takes a current working directory (`cwd`).
-    *   Constructs a glob pattern using the defined `EXTENSIONS` (e.g., `**/*.{js,ts,...}`).
-    *   Uses `fast-glob` to find all matching files, ignoring common directories like `node_modules`, `dist`, `build`, and `.git`.
-    *   Returns an array of absolute file paths.
-*   **`readFileContent(filePath: string)`**:
-    *   Asynchronously reads the content of a specified file.
-    *   Returns the content as a UTF-8 string, or an empty string if an error occurs.
-*   **`writeReadme(content: string, cwd: string)`**:
-    *   Writes the provided `content` to a `README.md` file located in the specified `cwd`.
-    *   Logs a success message to the console.
+*   **Languages**: Node.js
+*   **Libraries**:
+    *   `commander`: For building robust command-line interfaces.
+    *   `@google/generative-ai`: Official SDK for interacting with Google's Gemini AI models.
+    *   `dotenv`: To load environment variables from `.env` files.
+    *   `fast-glob`: For efficient and powerful file system scanning.
+*   **Node.js Built-ins**:
+    *   `path`: For resolving and manipulating file paths.
+    *   `fs`: For performing file system operations (reading and writing files).
 
-### Overall Architecture and Key Features:
+## Installation
 
-*   **CLI Structure**: Uses `commander.js` for a standard, extensible CLI interface.
-*   **AI-Powered Documentation**: Leverages Google Gemini for intelligent code analysis and description generation.
-*   **Robustness**: Incorporates retry mechanisms and polite delays to handle API rate limits and ensure more reliable operation.
-*   **Scalability**: Implements a batching strategy to process large codebases efficiently, staying within AI model token limits.
-*   **Modularity**: Separates concerns into distinct files (CLI entry, command logic, file system utilities) for better organization and maintainability.
-*   **Configuration**: Uses `.env` files for managing sensitive API keys.
-*   **User Feedback**: Provides informative console messages to keep the user updated on the tool's progress and any issues.
-*   **Code Scanning**: Utilizes `fast-glob` for efficient and configurable discovery of code files, with built-in exclusion of irrelevant directories.
----
-*Generated by Smart Doc Assistant*
-          
+To install Code Wizard, ensure you have Node.js (v18 or higher recommended) and npm installed.
+
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/your-repo/code-wizard.git
+    cd code-wizard
+    ```
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
+3.  **Set up environment variables**:
+    Create a `.env` file in the project root and add your Google Gemini API key:
+    ```
+    GEMINI_API_KEY=YOUR_GOOGLE_GEMINI_API_KEY
+    ```
+
+## Usage
+
+After installation, you can run Code Wizard from the project directory.
+
+1.  **Generate a README**:
+    To generate a `README.md` for your current project, navigate to the project's root directory and run:
+    ```bash
+    npm run start generate
+    ```
+    This command will scan your code, send it for AI analysis, and then write the generated `README.md` file in your current working directory.
+
+> Documentation generated by [Code Wizard](https://github.com/your-repo)
