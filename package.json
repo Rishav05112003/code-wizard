@@ -1,5 +1,5 @@
 {
-  "name": "code-wizard",
+  "name": "@rishav_maity/code-wizard",
   "version": "1.0.0",
   "description": "Automated readme.md generation tool",
   "main": "dist/index.js",
