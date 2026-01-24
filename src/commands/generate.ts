@@ -56,7 +56,6 @@ export function loadCommands(program: Command) {
         // 1. Initialize SDK
         const genAI = new GoogleGenerativeAI(apiKey);
         
-        // FIX: Reverted to 'gemini-1.5-flash' (2.5 does not exist yet)
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
         // 2. Scan Files
